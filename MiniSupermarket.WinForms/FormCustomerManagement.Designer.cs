@@ -2,7 +2,7 @@ namespace MiniSupermarket.WinForms
 {
     partial class FormCustomerManagement
     {
-        private System.ComponentModel.IContainer? components = null;
+        private System.ComponentModel.IContainer components = null;
 
         private Label lblKeyword;
         private TextBox txtKeyword;
