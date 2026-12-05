@@ -23,7 +23,6 @@ namespace MiniSupermarket.WinForms
                 btnDelete.Enabled = false;
                 btnDelete.Text = "Xóa (Chỉ Admin)";
             }
-             await LoadCustomersAsync();
             await LoadCustomersAsync();
         }
 

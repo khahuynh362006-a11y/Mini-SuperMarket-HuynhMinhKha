@@ -45,7 +45,7 @@ Mini-SuperMarket-HuynhMinhKha/
 
 Hai tài khoản demo từ bài giảng dùng mật khẩu `123456`. Chạy API với profile `https` để bật môi trường Development.
 
-| Tài khoản | Quyền trên Khách hàng | Endpoint kiểm tra vai trò |
+| Tài khoản | Quyền trên Nhóm hàng và Khách hàng | Endpoint kiểm tra vai trò |
 |---|---|---|
 | `cashier` | Xem, tìm kiếm, thêm và sửa. Nút Xóa bị khóa. | Gọi được `staff-pos`. |
 | `admin` | Xem, tìm kiếm, thêm, sửa và xóa. | Gọi được `staff-pos` và `admin-dashboard`. |
@@ -59,8 +59,8 @@ Trên Swagger, chạy `POST /api/auth/login`, sao chép trường `token` và b�
 | Cashier gọi `GET /api/categories/admin-dashboard` | `403 Forbidden` |
 | Admin gọi `GET /api/categories/admin-dashboard` | `200 OK` |
 | Gửi số điện thoại sai định dạng hoặc điểm ngoài 0–1.000.000 | `400 Bad Request` với lỗi theo trường |
-| Cashier gọi `DELETE /api/customers/{id}` | `403 Forbidden` |
-| Admin xóa một khách hàng tồn tại | `204 No Content` |
+| Cashier gọi `DELETE /api/categories/{id}` hoặc `DELETE /api/customers/{id}` | `403 Forbidden`. Nút Xóa bị khóa trên cả hai form |
+| Admin xóa một nhóm hàng hoặc khách hàng tồn tại | `204 No Content` |
 
 Token có hạn hai giờ. Trong Development, API tạo khóa ký tạm trong bộ nhớ nếu chưa cấu hình `JwtSettings__Secret`. Khi API khởi động lại, token ký bằng khóa tạm hết hiệu lực và dữ liệu In-Memory trở về mẫu. Ngoài Development, khóa ký cần được cấp qua cấu hình riêng và tài khoản demo bị tắt.
 
@@ -80,7 +80,7 @@ Admin đang đăng nhập có thể đặt lại mật khẩu của mình và �
 
 ## 5. Bảng ca nghiệm thu Buổi 1
 
-Đăng nhập trước khi gọi API trong các ca bên dưới. Dùng tài khoản Admin để thử xóa khách hàng.
+Đăng nhập trước khi gọi API trong các ca bên dưới. Dùng tài khoản Admin để thử xóa nhóm hàng hoặc khách hàng.
 
 | Phân hệ | Thao tác kiểm thử | Kết quả mong đợi |
 |---|---|---|

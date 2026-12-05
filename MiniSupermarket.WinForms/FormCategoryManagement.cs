@@ -2,6 +2,8 @@ namespace MiniSupermarket.WinForms
 {
     public partial class FormCategoryManagement : Form
     {
+        private bool CanDelete => SessionManager.CurrentRole == "Admin";
+
         public FormCategoryManagement()
         {
             InitializeComponent();
@@ -12,6 +14,11 @@ namespace MiniSupermarket.WinForms
         {
             Text = $"Quản lý Nhóm hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
             btnUsers.Visible = SessionManager.CurrentRole == "Admin";
+            if (!CanDelete)
+            {
+                btnDelete.Enabled = false;
+                btnDelete.Text = "Xóa (Chỉ Admin)";
+            }
             await LoadDataAsync();
         }
 
@@ -69,7 +76,7 @@ namespace MiniSupermarket.WinForms
                 : null;
 
             btnUpdate.Enabled = category is not null;
-            btnDelete.Enabled = category is not null;
+            btnDelete.Enabled = CanDelete && category is not null;
             txtId.Text = category?.CategoryId.ToString() ?? string.Empty;
             if (category is null)
             {
@@ -160,6 +167,11 @@ namespace MiniSupermarket.WinForms
         // Nút Xóa (DELETE /api/categories/{id})
         private async void btnDelete_Click(object sender, EventArgs e)
         {
+            if (!CanDelete)
+            {
+                return;
+            }
+
             if (!TryGetSelectedId(out int id))
             {
                 MessageBox.Show("Vui lòng chọn một nhóm hàng trong danh sách hiện tại trước khi xóa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
