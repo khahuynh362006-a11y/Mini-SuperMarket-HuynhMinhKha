@@ -9,6 +9,8 @@ namespace MiniSupermarket.WinForms
         private Button btnSearch;
         private Button btnLoad;
         private Button btnCustomers;
+        private Button btnUsers;
+        private Button btnLogout;
         private DataGridView dgvCategories;
         private GroupBox grpInput;
         private Label lblId;
@@ -37,6 +39,8 @@ namespace MiniSupermarket.WinForms
             btnSearch = new Button();
             btnLoad = new Button();
             btnCustomers = new Button();
+            btnUsers = new Button();
+            btnLogout = new Button();
             dgvCategories = new DataGridView();
             grpInput = new GroupBox();
             btnDelete = new Button();
@@ -63,11 +67,11 @@ namespace MiniSupermarket.WinForms
             // txtKeyword
             txtKeyword.Location = new Point(82, 17);
             txtKeyword.Name = "txtKeyword";
-            txtKeyword.Size = new Size(280, 23);
+            txtKeyword.Size = new Size(220, 23);
             txtKeyword.TabIndex = 1;
 
             // btnSearch
-            btnSearch.Location = new Point(372, 15);
+            btnSearch.Location = new Point(310, 15);
             btnSearch.Name = "btnSearch";
             btnSearch.Size = new Size(88, 28);
             btnSearch.TabIndex = 2;
@@ -76,7 +80,7 @@ namespace MiniSupermarket.WinForms
             btnSearch.Click += btnSearch_Click;
 
             // btnLoad
-            btnLoad.Location = new Point(468, 15);
+            btnLoad.Location = new Point(406, 15);
             btnLoad.Name = "btnLoad";
             btnLoad.Size = new Size(88, 28);
             btnLoad.TabIndex = 3;
@@ -85,13 +89,30 @@ namespace MiniSupermarket.WinForms
             btnLoad.Click += btnLoad_Click;
 
             // btnCustomers
-            btnCustomers.Location = new Point(572, 15);
+            btnCustomers.Location = new Point(502, 15);
             btnCustomers.Name = "btnCustomers";
-            btnCustomers.Size = new Size(120, 28);
+            btnCustomers.Size = new Size(104, 28);
             btnCustomers.TabIndex = 4;
             btnCustomers.Text = "Khách hàng";
             btnCustomers.UseVisualStyleBackColor = true;
             btnCustomers.Click += btnCustomers_Click;
+
+            btnUsers.Location = new Point(614, 15);
+            btnUsers.Name = "btnUsers";
+            btnUsers.Size = new Size(120, 28);
+            btnUsers.TabIndex = 5;
+            btnUsers.Text = "Người dùng";
+            btnUsers.UseVisualStyleBackColor = true;
+            btnUsers.Visible = false;
+            btnUsers.Click += btnUsers_Click;
+
+            btnLogout.Location = new Point(742, 15);
+            btnLogout.Name = "btnLogout";
+            btnLogout.Size = new Size(108, 28);
+            btnLogout.TabIndex = 6;
+            btnLogout.Text = "Đăng xuất";
+            btnLogout.UseVisualStyleBackColor = true;
+            btnLogout.Click += btnLogout_Click;
 
             // dgvCategories
             dgvCategories.AllowUserToAddRows = false;
@@ -105,7 +126,7 @@ namespace MiniSupermarket.WinForms
             dgvCategories.ReadOnly = true;
             dgvCategories.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvCategories.Size = new Size(540, 412);
-            dgvCategories.TabIndex = 4;
+            dgvCategories.TabIndex = 7;
             dgvCategories.SelectionChanged += dgvCategories_SelectionChanged;
 
             // grpInput
@@ -122,7 +143,7 @@ namespace MiniSupermarket.WinForms
             grpInput.Location = new Point(572, 56);
             grpInput.Name = "grpInput";
             grpInput.Size = new Size(300, 412);
-            grpInput.TabIndex = 5;
+            grpInput.TabIndex = 8;
             grpInput.TabStop = false;
             grpInput.Text = "Thông tin nhóm hàng";
 
@@ -206,11 +227,13 @@ namespace MiniSupermarket.WinForms
             Controls.Add(grpInput);
             Controls.Add(dgvCategories);
             Controls.Add(btnCustomers);
+            Controls.Add(btnUsers);
+            Controls.Add(btnLogout);
             Controls.Add(btnLoad);
             Controls.Add(btnSearch);
             Controls.Add(txtKeyword);
             Controls.Add(lblKeyword);
-            MinimumSize = new Size(760, 420);
+            MinimumSize = new Size(870, 420);
             Name = "FormCategoryManagement";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Quản lý Nhóm hàng - Siêu thị Mini";

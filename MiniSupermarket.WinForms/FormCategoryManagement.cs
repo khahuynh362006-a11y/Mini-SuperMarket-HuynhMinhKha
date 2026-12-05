@@ -1,16 +1,7 @@
-using System.Net.Http.Json;
-using System.Windows.Forms;
-
 namespace MiniSupermarket.WinForms
 {
     public partial class FormCategoryManagement : Form
     {
-        // Khởi tạo HttpClient kết nối đến địa chỉ HTTPS của MiniSupermarket.API
-        private static readonly HttpClient _client = new HttpClient
-        {
-            BaseAddress = new Uri("https://localhost:7174/api/")
-        };
-
         public FormCategoryManagement()
         {
             InitializeComponent();
@@ -19,6 +10,8 @@ namespace MiniSupermarket.WinForms
         // Sự kiện Form vừa mở: tự động tải danh sách nhóm hàng
         private async void FormCategoryManagement_Load(object sender, EventArgs e)
         {
+            Text = $"Quản lý Nhóm hàng - Quyền hiện tại: {SessionManager.CurrentRole}";
+            btnUsers.Visible = SessionManager.CurrentRole == "Admin";
             await LoadDataAsync();
         }
 
@@ -27,7 +20,7 @@ namespace MiniSupermarket.WinForms
         {
             try
             {
-                var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("categories");
+                var categories = await ApiClientService.GetFromJsonAsync<List<CategoryDto>>("categories");
                 dgvCategories.DataSource = categories;
                 ResetSelectionAndInputs();
             }
@@ -49,6 +42,23 @@ namespace MiniSupermarket.WinForms
         {
             using var formCustomer = new FormCustomerManagement();
             formCustomer.ShowDialog(this);
+        }
+
+        private void btnLogout_Click(object? sender, EventArgs e)
+        {
+            DialogResult = DialogResult.Retry;
+        }
+
+        private void btnUsers_Click(object? sender, EventArgs e)
+        {
+            if (SessionManager.CurrentRole == "Admin")
+            {
+                using var formUsers = new FormUserManagement();
+                if (formUsers.ShowDialog(this) == DialogResult.Retry)
+                {
+                    DialogResult = DialogResult.Retry;
+                }
+            }
         }
 
         // Đồng bộ ô nhập khi chọn dòng bằng chuột hoặc bàn phím.
@@ -88,7 +98,7 @@ namespace MiniSupermarket.WinForms
 
             try
             {
-                var response = await _client.PostAsJsonAsync("categories", newCategory);
+                using var response = await ApiClientService.PostAsJsonAsync("categories", newCategory);
                 if (response.IsSuccessStatusCode)
                 {
                     MessageBox.Show("Thêm mới nhóm hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -130,7 +140,7 @@ namespace MiniSupermarket.WinForms
 
             try
             {
-                var response = await _client.PutAsJsonAsync($"categories/{id}", updateCategory);
+                using var response = await ApiClientService.PutAsJsonAsync($"categories/{id}", updateCategory);
                 if (response.IsSuccessStatusCode)
                 {
                     MessageBox.Show("Cập nhật nhóm hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -169,7 +179,7 @@ namespace MiniSupermarket.WinForms
 
             try
             {
-                var response = await _client.DeleteAsync($"categories/{id}");
+                using var response = await ApiClientService.DeleteAsync($"categories/{id}");
                 if (response.IsSuccessStatusCode)
                 {
                     MessageBox.Show("Xóa nhóm hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -198,7 +208,7 @@ namespace MiniSupermarket.WinForms
 
             try
             {
-                var result = await _client.GetFromJsonAsync<List<CategoryDto>>($"categories/search?keyword={Uri.EscapeDataString(keyword)}");
+                var result = await ApiClientService.GetFromJsonAsync<List<CategoryDto>>($"categories/search?keyword={Uri.EscapeDataString(keyword)}");
                 dgvCategories.DataSource = result;
 
                 // Bỏ lựa chọn cũ và xóa ô nhập để tránh sửa/xóa nhầm dòng đã biến mất khỏi kết quả tìm kiếm
@@ -238,14 +248,13 @@ namespace MiniSupermarket.WinForms
             btnDelete.Enabled = false;
         }
 
-        // Thông báo lỗi thân thiện khi API chưa chạy hoặc mất kết nối
         private void ShowApiConnectionError(Exception ex)
         {
-            MessageBox.Show(
-                "Không thể kết nối đến Web API (https://localhost:7174).\nVui lòng kiểm tra xem project MiniSupermarket.API đã được chạy chưa.\n\nChi tiết: " + ex.Message,
-                "Lỗi kết nối API",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            if (!IsDisposed)
+            {
+                MessageBox.Show(this, ApiClientService.GetErrorMessage(ex), "Lỗi API",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 

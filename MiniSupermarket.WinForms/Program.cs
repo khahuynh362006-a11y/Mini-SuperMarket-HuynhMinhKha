@@ -9,7 +9,7 @@ namespace MiniSupermarket.WinForms
         static void Main()
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new FormCategoryManagement());
+            Application.Run(new FormLogin());
         }
     }
 }

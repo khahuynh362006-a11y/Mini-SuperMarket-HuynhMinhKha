@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniSupermarket.API.Models;
 
@@ -5,6 +6,7 @@ namespace MiniSupermarket.API.Controllers
 {
     [Route("api/[controller]")] // Định tuyến cơ sở: /api/customers
     [ApiController]
+    [Authorize(Roles = "Admin,Cashier")]
     public class CustomersController : ControllerBase
     {
         // Danh sách 4 hạng thẻ thành viên hợp lệ theo đề bài
@@ -125,6 +127,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 6. DELETE: Xóa khách hàng theo ID (DELETE /api/customers/{id})
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Delete(int id)
         {
             var customer = _customers.FirstOrDefault(c => c.CustomerId == id);
@@ -146,9 +149,9 @@ namespace MiniSupermarket.API.Controllers
                 return false;
             }
 
-            if (customer.RewardPoints < 0)
+            if (customer.CustomerName.Trim().Length < 2)
             {
-                errorMessage = "Điểm tích lũy không được âm!";
+                errorMessage = "Tên khách hàng phải từ 2 đến 100 ký tự!";
                 return false;
             }
 
