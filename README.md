@@ -1,8 +1,17 @@
 # Mini-SuperMarket-HuynhMinhKha
 
 - **Môn học:** Lập trình Ứng dụng .NET Core
-- **Nội dung:** Quản lý Nhóm hàng và Khách hàng (Buổi 1), đăng nhập JWT và phân quyền (Buổi 2), lưu dữ liệu bằng SQL Server và EF Core Code-First (Buổi 3)
 - **Môi trường:** .NET 8.0, Visual Studio 2022
+
+## Các buổi thực hành
+
+Chọn một buổi để mở mã nguồn và README hướng dẫn chạy của buổi đó.
+
+| Buổi | Nội dung | Dữ liệu |
+|---|---|---|
+| [Buổi 1](https://github.com/khahuynh362006-a11y/Mini-SuperMarket-HuynhMinhKha/tree/buoi-1) | Thêm, xem, sửa, xóa và tìm kiếm nhóm hàng, khách hàng qua Web API và WinForms. | Dữ liệu mẫu được nạp vào bộ nhớ khi API khởi động. |
+| [Buổi 2](https://github.com/khahuynh362006-a11y/Mini-SuperMarket-HuynhMinhKha/tree/buoi-2) | Đăng nhập bằng JWT, phân quyền Admin/Cashier và quản lý tài khoản. | Nhóm hàng, khách hàng và tài khoản được lưu trong bộ nhớ. |
+| [Buổi 3](https://github.com/khahuynh362006-a11y/Mini-SuperMarket-HuynhMinhKha/tree/buoi-3) | Tích hợp SQL Server và EF Core Code-First, thêm hai migration. | Nhóm hàng và khách hàng được lưu trong SQL Server và còn sau khi khởi động lại ứng dụng. |
 
 ## 1. Cấu trúc Solution
 
