@@ -197,6 +197,10 @@ namespace MiniSupermarket.WinForms
                     MessageBox.Show("Xóa nhóm hàng thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     await LoadDataAsync();
                 }
+                else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+                {
+                    MessageBox.Show("Không thể xóa nhóm hàng đang có sản phẩm!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
                 else
                 {
                     MessageBox.Show("Xóa thất bại! Nhóm hàng có thể không còn tồn tại.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);

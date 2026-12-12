@@ -2,12 +2,17 @@ using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using MiniSupermarket.API.Data;
 using MiniSupermarket.API.Filters;
 using MiniSupermarket.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<SupermarketDbContext>(options => options.UseSqlServer(connectionString));
 
 // Cùng một khóa được dùng để ký và kiểm tra JWT. Máy phát triển có thể dùng khóa tạm trong RAM.
 string? jwtSecret = builder.Configuration["JwtSettings:Secret"];

@@ -248,9 +248,9 @@ namespace MiniSupermarket.WinForms
                 return false;
             }
 
-            if (txtAddress.Text.Trim().Length > 250)
+            if (txtAddress.Text.Trim().Length > 200)
             {
-                MessageBox.Show("Địa chỉ không được vượt quá 250 ký tự!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Địa chỉ không được vượt quá 200 ký tự!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtAddress.Focus();
                 return false;
             }

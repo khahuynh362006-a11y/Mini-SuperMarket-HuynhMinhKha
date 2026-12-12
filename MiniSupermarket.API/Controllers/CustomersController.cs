@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using MiniSupermarket.API.Data;
 using MiniSupermarket.API.Models;
 
 namespace MiniSupermarket.API.Controllers
@@ -12,28 +15,29 @@ namespace MiniSupermarket.API.Controllers
         // Danh sách 4 hạng thẻ thành viên hợp lệ theo đề bài
         private static readonly string[] _validRanks = { "Chuẩn", "Bạc", "Vàng", "Bạch Kim" };
 
-        // Dữ liệu mẫu lưu tạm trên RAM (In-Memory) phục vụ kiểm thử
-        private static readonly List<Customer> _customers = new()
+        private readonly SupermarketDbContext _context;
+
+        public CustomersController(SupermarketDbContext context)
         {
-            new Customer { CustomerId = 1, CustomerName = "Nguyễn Văn A", PhoneNumber = "0901122334", Address = "Quận 1, TP. HCM", RewardPoints = 150, MembershipRank = "Vàng" },
-            new Customer { CustomerId = 2, CustomerName = "Trần Thị B", PhoneNumber = "0918877665", Address = "Quận 3, TP. HCM", RewardPoints = 50, MembershipRank = "Bạc" },
-            new Customer { CustomerId = 3, CustomerName = "Lê Văn C", PhoneNumber = "0983344556", Address = "Quận Gò Vấp, TP. HCM", RewardPoints = 10, MembershipRank = "Chuẩn" },
-            new Customer { CustomerId = 4, CustomerName = "Phạm Hồng Nhung", PhoneNumber = "0988456789", Address = "Quận Bình Thạnh, TP. HCM", RewardPoints = 520, MembershipRank = "Bạch Kim" },
-            new Customer { CustomerId = 5, CustomerName = "Võ Thành Nam", PhoneNumber = "0909567890", Address = "Quận Phú Nhuận, TP. HCM", RewardPoints = 80, MembershipRank = "Bạc" }
-        };
+            _context = context;
+        }
 
         // 1. READ: Lấy toàn bộ danh sách khách hàng (GET /api/customers)
         [HttpGet]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            return Ok(_customers);
+            var customers = await _context.Customers.AsNoTracking()
+                .OrderBy(c => c.CustomerId)
+                .ToListAsync(cancellationToken);
+            return Ok(customers);
         }
 
         // 2. READ: Lấy chi tiết một khách hàng theo ID (GET /api/customers/{id})
         [HttpGet("{id}")]
-        public IActionResult GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
-            var customer = _customers.FirstOrDefault(c => c.CustomerId == id);
+            var customer = await _context.Customers.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.CustomerId == id, cancellationToken);
             if (customer == null)
             {
                 return NotFound(new { message = "Không tìm thấy khách hàng!" });
@@ -44,7 +48,7 @@ namespace MiniSupermarket.API.Controllers
 
         // 3. SEARCH: Tìm kiếm khách hàng theo Tên hoặc Số điện thoại (GET /api/customers/search?keyword=...)
         [HttpGet("search")]
-        public IActionResult Search([FromQuery] string? keyword)
+        public async Task<IActionResult> Search([FromQuery] string? keyword, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(keyword))
             {
@@ -52,50 +56,49 @@ namespace MiniSupermarket.API.Controllers
             }
 
             string cleanKeyword = keyword.Trim();
-            var result = _customers
-                .Where(c => c.CustomerName.Contains(cleanKeyword, StringComparison.OrdinalIgnoreCase)
-                         || c.PhoneNumber.Contains(cleanKeyword, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            var result = await _context.Customers.AsNoTracking()
+                .Where(c => c.CustomerName.Contains(cleanKeyword) || c.PhoneNumber.Contains(cleanKeyword))
+                .OrderBy(c => c.CustomerId)
+                .ToListAsync(cancellationToken);
 
             return Ok(result);
         }
 
         // 4. CREATE: Thêm mới khách hàng (POST /api/customers)
         [HttpPost]
-        public IActionResult Create([FromBody] Customer newCustomer)
+        public async Task<IActionResult> Create([FromBody] Customer newCustomer, CancellationToken cancellationToken)
         {
             if (!ValidateCustomerInput(newCustomer, out string errorMessage))
             {
                 return BadRequest(new { message = errorMessage });
             }
 
-            string phone = newCustomer.PhoneNumber.Trim();
-
-            // Kiểm tra trùng số điện thoại
-            if (_customers.Any(c => c.PhoneNumber == phone))
-            {
-                return Conflict(new { message = "Số điện thoại này đã tồn tại trong hệ thống!" });
-            }
-
-            // Chuẩn hóa dữ liệu và tự động tăng ID
-            newCustomer.CustomerId = _customers.Count > 0 ? _customers.Max(c => c.CustomerId) + 1 : 1;
+            newCustomer.CustomerId = 0;
             newCustomer.CustomerName = newCustomer.CustomerName.Trim();
-            newCustomer.PhoneNumber = phone;
+            newCustomer.PhoneNumber = newCustomer.PhoneNumber.Trim();
             newCustomer.Address = newCustomer.Address?.Trim();
             newCustomer.MembershipRank = string.IsNullOrWhiteSpace(newCustomer.MembershipRank)
                 ? "Chuẩn"
                 : newCustomer.MembershipRank.Trim();
 
-            _customers.Add(newCustomer);
+            _context.Customers.Add(newCustomer);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (IsDuplicatePhone(ex))
+            {
+                return Conflict(new { message = "Số điện thoại này đã tồn tại trong hệ thống!" });
+            }
 
             return CreatedAtAction(nameof(GetById), new { id = newCustomer.CustomerId }, newCustomer);
         }
 
         // 5. UPDATE: Cập nhật thông tin khách hàng (PUT /api/customers/{id})
         [HttpPut("{id}")]
-        public IActionResult Update(int id, [FromBody] Customer updateCustomer)
+        public async Task<IActionResult> Update(int id, [FromBody] Customer updateCustomer, CancellationToken cancellationToken)
         {
-            var customer = _customers.FirstOrDefault(c => c.CustomerId == id);
+            var customer = await _context.Customers.FindAsync([id], cancellationToken);
             if (customer == null)
             {
                 return NotFound(new { message = "Không tìm thấy khách hàng cần sửa!" });
@@ -106,21 +109,26 @@ namespace MiniSupermarket.API.Controllers
                 return BadRequest(new { message = errorMessage });
             }
 
-            string phone = updateCustomer.PhoneNumber.Trim();
-
-            // Cho phép giữ số của chính khách hàng này, chỉ báo 409 nếu trùng với khách hàng khác
-            if (_customers.Any(c => c.CustomerId != id && c.PhoneNumber == phone))
-            {
-                return Conflict(new { message = "Số điện thoại này đã thuộc về khách hàng khác!" });
-            }
-
             customer.CustomerName = updateCustomer.CustomerName.Trim();
-            customer.PhoneNumber = phone;
+            customer.PhoneNumber = updateCustomer.PhoneNumber.Trim();
             customer.Address = updateCustomer.Address?.Trim();
             customer.RewardPoints = updateCustomer.RewardPoints;
             customer.MembershipRank = string.IsNullOrWhiteSpace(updateCustomer.MembershipRank)
                 ? "Chuẩn"
                 : updateCustomer.MembershipRank.Trim();
+
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return NotFound(new { message = "Không tìm thấy khách hàng cần sửa!" });
+            }
+            catch (DbUpdateException ex) when (IsDuplicatePhone(ex))
+            {
+                return Conflict(new { message = "Số điện thoại này đã thuộc về khách hàng khác!" });
+            }
 
             return NoContent();
         }
@@ -128,17 +136,30 @@ namespace MiniSupermarket.API.Controllers
         // 6. DELETE: Xóa khách hàng theo ID (DELETE /api/customers/{id})
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            var customer = _customers.FirstOrDefault(c => c.CustomerId == id);
+            var customer = await _context.Customers.FindAsync([id], cancellationToken);
             if (customer == null)
             {
                 return NotFound(new { message = "Không tìm thấy khách hàng cần xóa!" });
             }
 
-            _customers.Remove(customer);
+            _context.Customers.Remove(customer);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return NotFound(new { message = "Không tìm thấy khách hàng cần xóa!" });
+            }
+
             return NoContent();
         }
+
+        // Ràng buộc duy nhất trong CSDL chặn số trùng cả khi hai yêu cầu ghi đồng thời.
+        private static bool IsDuplicatePhone(DbUpdateException exception) =>
+            exception.InnerException is SqlException { Number: 2601 or 2627 };
 
         // Kiểm tra dữ liệu đầu vào dùng chung cho Thêm và Sửa
         private static bool ValidateCustomerInput(Customer customer, out string errorMessage)

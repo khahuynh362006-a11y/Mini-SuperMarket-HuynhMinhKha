@@ -172,6 +172,7 @@ namespace MiniSupermarket.WinForms
 
             // txtCategoryName
             txtCategoryName.Location = new Point(16, 108);
+            txtCategoryName.MaxLength = 100;
             txtCategoryName.Name = "txtCategoryName";
             txtCategoryName.Size = new Size(266, 23);
             txtCategoryName.TabIndex = 3;
@@ -186,6 +187,7 @@ namespace MiniSupermarket.WinForms
 
             // txtDescription
             txtDescription.Location = new Point(16, 166);
+            txtDescription.MaxLength = 255;
             txtDescription.Multiline = true;
             txtDescription.Name = "txtDescription";
             txtDescription.Size = new Size(266, 95);
