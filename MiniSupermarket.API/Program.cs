@@ -12,7 +12,7 @@ using MiniSupermarket.API.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<SupermarketDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<BadmintonDbContext>(options => options.UseSqlServer(connectionString));
 
 // Cùng một khóa được dùng để ký và kiểm tra JWT. Máy phát triển có thể dùng khóa tạm trong RAM.
 string? jwtSecret = builder.Configuration["JwtSettings:Secret"];
@@ -41,9 +41,9 @@ var jwtParameters = new TokenValidationParameters
     IssuerSigningKey = new SymmetricSecurityKey(signingKey),
     ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
     ValidateIssuer = true,
-    ValidIssuer = "MiniSupermarket",
+    ValidIssuer = "BadmintonBooking",
     ValidateAudience = true,
-    ValidAudience = "MiniSupermarket.API",
+    ValidAudience = "BadmintonBooking.API",
     ValidateLifetime = true,
     ClockSkew = TimeSpan.Zero
 };

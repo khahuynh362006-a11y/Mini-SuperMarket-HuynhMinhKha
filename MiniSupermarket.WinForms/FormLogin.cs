@@ -58,7 +58,7 @@ namespace MiniSupermarket.WinForms
             lblStatus.Text = string.Empty;
             Hide();
 
-            using var mainForm = new FormCategoryManagement();
+            using var mainForm = new FormBookingDashboard();
             var result = mainForm.ShowDialog();
             SessionManager.Clear();
 
