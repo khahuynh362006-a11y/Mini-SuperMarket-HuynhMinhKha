@@ -35,9 +35,14 @@ public sealed class ReportsController(BadmintonDbContext db) : ControllerBase
         var courts = await db.Bookings.AsNoTracking()
             .Where(booking => booking.PlayDate >= start && booking.PlayDate <= end)
             .GroupBy(booking => booking.Court.Name)
-            .Select(group => new CourtUsage(group.Key, group.Count(booking => !booking.IsCancelled),
-                group.Count(booking => booking.IsCancelled)))
+            .Select(group => new
+            {
+                Court = group.Key,
+                Booked = group.Count(booking => !booking.IsCancelled),
+                Cancelled = group.Count(booking => booking.IsCancelled)
+            })
             .OrderByDescending(row => row.Booked).ThenBy(row => row.Court)
+            .Select(row => new CourtUsage(row.Court, row.Booked, row.Cancelled))
             .ToListAsync(cancellationToken);
 
         return Ok(new RevenueReport(payments, courts));
