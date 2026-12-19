@@ -8,7 +8,7 @@ using MiniSupermarket.API.Models;
 namespace MiniSupermarket.API.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = BookingRoles.FrontDesk)]
 [Route("api/bookings/{id:int}")]
 public sealed class BookingChargesController(BadmintonDbContext db) : ControllerBase
 {

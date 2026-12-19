@@ -2,6 +2,16 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Badminton.Contracts;
 
+public static class BookingRoles
+{
+    public const string Admin = "Admin";
+    public const string Cashier = "Cashier";
+    public const string Operations = "Operations";
+    public const string FrontDesk = Admin + "," + Cashier;
+    public const string CatalogManagers = Admin + "," + Operations;
+    public const string Staff = Admin + "," + Cashier + "," + Operations;
+}
+
 public sealed record CourtItem(int Id, string Name, decimal HourlyRate, bool IsActive);
 public sealed record CustomerItem(int Id, string Name, string Phone);
 public sealed record ServiceItem(int Id, string Name, decimal Price, bool IsActive);
@@ -62,6 +72,17 @@ public sealed record BookingItem(
 
 public sealed record BookingServiceItem(int ServiceId, string ServiceName, int Quantity, decimal UnitPrice);
 public sealed record PaymentItem(int Id, decimal Amount, string Method, bool IsRefund, DateTimeOffset RecordedAt);
+
+public static class BookingTime
+{
+    public static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
+    public static DateTime VietnamToday => DateTimeOffset.UtcNow.ToOffset(VietnamOffset).Date;
+}
+
+public sealed record ReportPayment(int Id, int BookingId, string Court, string Customer,
+    decimal Amount, string Method, bool IsRefund, DateTimeOffset RecordedAt);
+public sealed record CourtUsage(string Court, int Booked, int Cancelled);
+public sealed record RevenueReport(IReadOnlyList<ReportPayment> Payments, IReadOnlyList<CourtUsage> Courts);
 
 public sealed record BookingDetail(
     BookingItem Booking, IReadOnlyList<BookingServiceItem> Services, IReadOnlyList<PaymentItem> Payments);

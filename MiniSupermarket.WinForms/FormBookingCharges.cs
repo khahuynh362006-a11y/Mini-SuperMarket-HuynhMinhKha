@@ -15,15 +15,15 @@ internal sealed class FormBookingCharges : Form
     private readonly DataGridView _services = BookingUi.Grid(("Dịch vụ", "Name", 50), ("SL", "Quantity", 13), ("Đơn giá", "Price", 37));
     private readonly DataGridView _payments = BookingUi.Grid(("Thời gian", "When", 40), ("Hình thức", "Method", 27), ("Số tiền", "Amount", 33));
 
-    internal FormBookingCharges(int id)
+    internal FormBookingCharges(int id, Action goBack)
     {
         _id = id;
         Text = $"Chi tiết lịch đặt #{id}";
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(1080, 540);
-        MinimumSize = new Size(930, 460);
         Font = new Font("Segoe UI", 10);
-        Padding = new Padding(12);
+        Padding = new Padding(14);
+        BackColor = BookingUi.Surface;
 
         var save = BookingUi.Button("Lưu dịch vụ", true);
         var remove = BookingUi.Button("Bỏ dịch vụ");
@@ -47,11 +47,16 @@ internal sealed class FormBookingCharges : Form
         columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 49));
         columns.Controls.Add(left, 0, 0);
         columns.Controls.Add(right, 1, 0);
-        BookingUi.Row(_layout, _totals);
+        var back = BookingUi.Button("← Lịch đặt sân");
+        back.Click += (_, _) => goBack();
+        var header = BookingUi.Flow(back, _totals);
+        header.BackColor = Color.White;
+        header.Padding = new Padding(5);
+        BookingUi.Row(_layout, header);
         BookingUi.Row(_layout, columns, fill: true);
         Controls.Add(_layout);
 
-        Shown += async (_, _) => await ActionAsync(LoadAsync);
+        Load += async (_, _) => await ActionAsync(LoadAsync);
         _services.CellClick += (_, _) =>
         {
             if (_services.CurrentRow?.DataBoundItem is ServiceRow item)
@@ -100,7 +105,8 @@ internal sealed class FormBookingCharges : Form
 
         await BookingUi.SaveAsync(ApiClientService.PutAsJsonAsync($"bookings/{_id}/services/{item.Id}",
             new BookingServiceInput { Quantity = quantity }));
-        await LoadAsync();
+        if (!IsDisposed)
+            await LoadAsync();
     }
 
     private async Task SavePaymentAsync(bool refund)
@@ -110,8 +116,11 @@ internal sealed class FormBookingCharges : Form
 
         await BookingUi.SaveAsync(ApiClientService.PostAsJsonAsync($"bookings/{_id}/payments",
             new PaymentInput { Amount = _amount.Value, Method = _method.SelectedIndex == 0 ? "Cash" : "Transfer", IsRefund = refund }));
-        _amount.Value = 0;
-        await LoadAsync();
+        if (!IsDisposed)
+        {
+            _amount.Value = 0;
+            await LoadAsync();
+        }
     }
 
     private sealed record ServiceRow(BookingServiceItem Item)
@@ -124,7 +133,7 @@ internal sealed class FormBookingCharges : Form
 
     private sealed record PaymentRow(PaymentItem Item)
     {
-        public string When => Item.RecordedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+        public string When => Item.RecordedAt.ToOffset(BookingTime.VietnamOffset).ToString("dd/MM/yyyy HH:mm");
         public string Method => Item.Method == "Cash" ? "Tiền mặt" : "Chuyển khoản";
         public string Amount => (Item.IsRefund ? "−" : "+") + BookingUi.Money(Item.Amount);
     }

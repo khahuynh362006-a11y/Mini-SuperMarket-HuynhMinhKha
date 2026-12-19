@@ -1,3 +1,4 @@
+using Badminton.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -22,12 +23,12 @@ namespace MiniSupermarket.WinForms
             response.EnsureSuccessStatusCode();
             var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
             if (login is null || !login.Success || string.IsNullOrWhiteSpace(login.Token)
-                || login.Role is not ("Admin" or "Cashier"))
+                || login.Role is not (BookingRoles.Admin or BookingRoles.Cashier or BookingRoles.Operations))
             {
                 throw new InvalidOperationException("API không trả về phiên đăng nhập hợp lệ.");
             }
 
-            SessionManager.Start(login.Token, login.Role, username);
+            SessionManager.Start(login.Token, login.Role, login.Username ?? username, login.FullName);
             return true;
         }
 
@@ -89,6 +90,6 @@ namespace MiniSupermarket.WinForms
             };
         }
 
-        private sealed record LoginResponse(bool Success, string? Token, string? Role);
+        private sealed record LoginResponse(bool Success, string? Token, string? Role, string? Username, string? FullName);
     }
 }

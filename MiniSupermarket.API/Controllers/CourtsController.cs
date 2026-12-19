@@ -8,7 +8,7 @@ using MiniSupermarket.API.Models;
 namespace MiniSupermarket.API.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = BookingRoles.Staff)]
 [Route("api/[controller]")]
 public sealed class CourtsController(BadmintonDbContext db) : ControllerBase
 {
@@ -24,6 +24,7 @@ public sealed class CourtsController(BadmintonDbContext db) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = BookingRoles.CatalogManagers)]
     public async Task<IActionResult> Create(CourtInput input, CancellationToken cancellationToken)
     {
         var item = new Court();
@@ -42,6 +43,7 @@ public sealed class CourtsController(BadmintonDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = BookingRoles.CatalogManagers)]
     public async Task<IActionResult> Update(int id, CourtInput input, CancellationToken cancellationToken)
     {
         var item = await db.Courts.FindAsync([id], cancellationToken);

@@ -33,7 +33,7 @@ namespace MiniSupermarket.API.Controllers
             }
 
             string token = GenerateJwtToken(account);
-            return Ok(new { success = true, token, role = account.User.Role });
+            return Ok(new { success = true, token, role = account.User.Role, account.User.Username, account.User.FullName });
         }
 
         private string GenerateJwtToken(UserAccountStore.AuthenticatedUser account)

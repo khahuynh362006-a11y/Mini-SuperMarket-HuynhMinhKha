@@ -5,8 +5,6 @@ namespace MiniSupermarket.WinForms;
 
 internal sealed class FormBookingDashboard : Form
 {
-    private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
-    private readonly TabPage _schedule = new("Lịch đặt sân") { Padding = new Padding(12), BackColor = BookingUi.Surface };
     private readonly TableLayoutPanel _scheduleLayout = BookingUi.Stack();
     private readonly DateTimePicker _day = new() { Width = 122, Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy" };
     private readonly DateTimePicker _playDate = new() { Width = 122, Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy" };
@@ -15,7 +13,10 @@ internal sealed class FormBookingDashboard : Form
     private readonly ComboBox _hour = Picker(170);
     private readonly TextBox _search = new() { Width = 205, PlaceholderText = "Tên hoặc số điện thoại" };
     private readonly TextBox _notes = new() { Width = 230, MaxLength = 255 };
-    private readonly Label _summary = BookingUi.Label("");
+    private readonly Label _bookedCount = BookingUi.Heading("—", 16, BookingUi.Green);
+    private readonly Label _cancelledCount = BookingUi.Heading("—", 16, BookingUi.Red);
+    private readonly Label _activeCourts = BookingUi.Heading("—", 16, BookingUi.Blue);
+    private readonly Action<int> _openCharges;
     private readonly DataGridView _grid = BookingUi.Grid(("Mã", "Id", 10), ("Sân", "Court", 15),
         ("Giờ chơi", "Time", 18), ("Khách hàng", "Customer", 26), ("Trạng thái", "Status", 15),
         ("Đã thu / Tổng", "Amount", 20));
@@ -26,46 +27,19 @@ internal sealed class FormBookingDashboard : Form
     private BookingItem? _selected;
     private bool _binding;
 
-    public FormBookingDashboard()
+    internal DateTime SelectedDay => _day.Value.Date;
+
+    internal FormBookingDashboard(DateTime initialDay, Action<int> openCharges)
     {
-        Text = "Quản lý đặt sân cầu lông";
+        _openCharges = openCharges;
         Font = new Font("Segoe UI", 10);
-        StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(1140, 720);
-        MinimumSize = new Size(920, 600);
         BackColor = BookingUi.Surface;
-
-        var header = BookingUi.Flow();
-        header.BackColor = BookingUi.Navy;
-        header.Padding = new Padding(11, 6, 11, 6);
-        var heading = BookingUi.Label("Quản lý đặt sân cầu lông");
-        heading.Font = new Font("Segoe UI", 14, FontStyle.Bold);
-        heading.ForeColor = Color.White;
-        var staff = BookingUi.Label(SessionManager.CurrentRole == "Admin" ? "Quản trị viên" : "Lễ tân");
-        staff.ForeColor = Color.White;
-        var users = BookingUi.Button("Người dùng");
-        users.Visible = SessionManager.CurrentRole == "Admin";
-        users.Click += (_, _) =>
-        {
-            using var form = new FormUserManagement();
-            form.ShowDialog(this);
-        };
-        var logout = BookingUi.Button("Đăng xuất");
-        logout.Click += (_, _) => { DialogResult = DialogResult.Retry; Close(); };
-        header.Controls.AddRange([heading, staff, users, logout]);
-
+        Padding = new Padding(14, 13, 14, 14);
+        _day.Value = initialDay.Date;
+        _playDate.Value = initialDay.Date;
         CreateSchedule();
-        AddCatalogs();
-        var shell = BookingUi.Stack();
-        BookingUi.Row(shell, header);
-        BookingUi.Row(shell, _tabs, fill: true);
-        Controls.Add(shell);
-        Shown += async (_, _) => await RefreshAsync();
-        _tabs.Selected += async (_, args) =>
-        {
-            if (args.TabPage == _schedule)
-                await RefreshAsync();
-        };
+        Controls.Add(_scheduleLayout);
+        Load += async (_, _) => await RefreshAsync();
     }
 
     private void CreateSchedule()
@@ -77,17 +51,29 @@ internal sealed class FormBookingDashboard : Form
         var charges = BookingUi.Button("Dịch vụ và thanh toán");
         var reset = BookingUi.Button("Nhập mới");
 
-        BookingUi.Row(_scheduleLayout, BookingUi.Flow(BookingUi.Label("Ngày xem"), _day, reload,
-            BookingUi.Label("Tìm khách"), _search, _summary));
+        BookingUi.Row(_scheduleLayout, BookingUi.Metrics(
+            ("LỊCH CÒN HIỆU LỰC", _bookedCount, BookingUi.Green),
+            ("LỊCH ĐÃ HỦY", _cancelledCount, BookingUi.Red),
+            ("SÂN HOẠT ĐỘNG", _activeCourts, BookingUi.Blue)));
+        _day.AccessibleName = "Ngày xem lịch";
+        _search.AccessibleName = "Tìm khách hàng";
+        var filters = BookingUi.Flow(BookingUi.Label("Ngày xem"), _day, reload,
+            BookingUi.Label("Tìm khách"), _search);
+        filters.BackColor = Color.White;
+        filters.Padding = new Padding(6, 1, 6, 3);
+        BookingUi.Row(_scheduleLayout, filters);
         BookingUi.Row(_scheduleLayout, _grid, fill: true);
         BookingUi.Row(_scheduleLayout, BookingUi.Flow(BookingUi.Label("Ngày đặt"), _playDate,
             BookingUi.Label("Sân"), _court, BookingUi.Label("Giờ"), _hour, BookingUi.Label("Khách"), _customer));
         BookingUi.Row(_scheduleLayout, BookingUi.Flow(BookingUi.Label("Ghi chú"), _notes,
             create, update, cancel, charges, reset));
-        _schedule.Controls.Add(_scheduleLayout);
-        _tabs.TabPages.Add(_schedule);
 
         _grid.CellClick += (_, _) => FillFromSelection();
+        _grid.KeyUp += (_, e) =>
+        {
+            if (e.KeyCode is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown)
+                FillFromSelection();
+        };
         _search.TextChanged += (_, _) => BindSchedule();
         _court.SelectedValueChanged += (_, _) => BindHours();
         _playDate.ValueChanged += (_, _) => BindHours();
@@ -97,21 +83,14 @@ internal sealed class FormBookingDashboard : Form
         create.Click += async (_, _) => await ScheduleActionAsync(() => SaveBookingAsync(false));
         update.Click += async (_, _) => await ScheduleActionAsync(() => SaveBookingAsync(true));
         cancel.Click += async (_, _) => await ScheduleActionAsync(CancelAsync);
-        charges.Click += async (_, _) => await ScheduleActionAsync(ShowChargesAsync);
-    }
-
-    private void AddCatalogs()
-    {
-        _tabs.TabPages.Add(new CatalogPage<CourtItem, CourtInput>("Sân", "courts", false,
-            item => new(item.Id, item.Name, "", item.HourlyRate, item.IsActive),
-            value => new CourtInput { Name = value.Name, HourlyRate = value.Price, IsActive = value.IsActive }));
-        _tabs.TabPages.Add(new CatalogPage<CustomerItem, CustomerInput>("Khách hàng", "customers", true,
-            item => new(item.Id, item.Name, item.Phone, 0, true),
-            value => new CustomerInput { Name = value.Name, Phone = value.Phone },
-            canDelete: SessionManager.CurrentRole == "Admin"));
-        _tabs.TabPages.Add(new CatalogPage<ServiceItem, ServiceInput>("Dịch vụ", "services", false,
-            item => new(item.Id, item.Name, "", item.Price, item.IsActive),
-            value => new ServiceInput { Name = value.Name, Price = value.Price, IsActive = value.IsActive }));
+        charges.Click += (_, _) =>
+        {
+            if (_selected is { } booking)
+                _openCharges(booking.Id);
+            else
+                MessageBox.Show(this, "Chọn lịch đặt cần xem dịch vụ và thanh toán.", "Chi tiết lịch đặt",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+        };
     }
 
     private Task RefreshAsync() => ScheduleActionAsync(LoadScheduleAsync);
@@ -134,7 +113,9 @@ internal sealed class FormBookingDashboard : Form
         _bookings = await bookings ?? [];
         _loadedDay = date;
         BindSchedule();
-        _summary.Text = $"{_bookings.Count(item => !item.IsCancelled)} lịch còn hiệu lực";
+        _bookedCount.Text = _bookings.Count(item => !item.IsCancelled).ToString();
+        _cancelledCount.Text = _bookings.Count(item => item.IsCancelled).ToString();
+        _activeCourts.Text = _courts.Count(item => item.IsActive).ToString();
     }
 
     private void BindSchedule()
@@ -215,8 +196,11 @@ internal sealed class FormBookingDashboard : Form
             ? ApiClientService.PutAsJsonAsync($"bookings/{_selected!.Id}", input)
             : ApiClientService.PostAsJsonAsync("bookings", input));
 
-        _day.Value = _playDate.Value.Date;
-        await LoadScheduleAsync();
+        if (!IsDisposed)
+        {
+            _day.Value = _playDate.Value.Date;
+            await LoadScheduleAsync();
+        }
     }
 
     private async Task CancelAsync()
@@ -230,17 +214,8 @@ internal sealed class FormBookingDashboard : Form
             return;
 
         await BookingUi.SaveAsync(ApiClientService.PutAsJsonAsync($"bookings/{booking.Id}/cancel", new { }));
-        await LoadScheduleAsync();
-    }
-
-    private async Task ShowChargesAsync()
-    {
-        if (_selected is not BookingItem booking)
-            throw new InvalidOperationException("Chọn một lịch để xem dịch vụ và thanh toán.");
-
-        using var form = new FormBookingCharges(booking.Id);
-        form.ShowDialog(this);
-        await LoadScheduleAsync();
+        if (!IsDisposed)
+            await LoadScheduleAsync();
     }
 
     private static ComboBox Picker(int width) => new()

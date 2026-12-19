@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Badminton.Contracts;
 
 namespace MiniSupermarket.WinForms
 {
@@ -6,9 +7,17 @@ namespace MiniSupermarket.WinForms
     {
         private bool _busy;
 
+        internal event EventHandler? SignOutRequested;
+
         public FormUserManagement()
         {
             InitializeComponent();
+            BookingUi.StyleGrid(dgvUsers);
+            BackColor = BookingUi.Surface;
+            cboRole.DisplayMember = nameof(RoleOption.Name);
+            cboRole.ValueMember = nameof(RoleOption.Code);
+            cboRole.DataSource = new[] { BookingRoles.Admin, BookingRoles.Cashier, BookingRoles.Operations }
+                .Select(code => new RoleOption(code, BookingUi.RoleName(code))).ToArray();
             FillEditor(null);
         }
 
@@ -38,7 +47,8 @@ namespace MiniSupermarket.WinForms
         {
             var selected = GetSelectedUser();
             string username = txtUsername.Text.Trim();
-            string role = (string)cboRole.SelectedItem!;
+            string fullName = txtFullName.Text.Trim();
+            string role = (string)cboRole.SelectedValue!;
             string? password = txtPassword.Text.Length == 0 ? null : txtPassword.Text;
             bool isActive = chkActive.Checked;
 
@@ -51,8 +61,8 @@ namespace MiniSupermarket.WinForms
             await RunAsync(async () =>
             {
                 using var response = selected is null
-                    ? await ApiClientService.PostAsJsonAsync("users", new { username, role, password })
-                    : await ApiClientService.PutAsJsonAsync($"users/{selected.Id}", new { role, isActive, password });
+                    ? await ApiClientService.PostAsJsonAsync("users", new { username, fullName, role, password })
+                    : await ApiClientService.PutAsJsonAsync($"users/{selected.Id}", new { fullName, role, isActive, password });
 
                 if (IsDisposed)
                 {
@@ -69,7 +79,7 @@ namespace MiniSupermarket.WinForms
 
                 if (selected is not null && IsCurrentUser(selected) && password is not null)
                 {
-                    DialogResult = DialogResult.Retry;
+                    SignOutRequested?.Invoke(this, EventArgs.Empty);
                     return;
                 }
 
@@ -108,8 +118,9 @@ namespace MiniSupermarket.WinForms
         {
             bool isCurrentUser = user is not null && IsCurrentUser(user);
             txtUsername.Text = user?.Username ?? string.Empty;
+            txtFullName.Text = user?.FullName ?? string.Empty;
             txtUsername.ReadOnly = user is not null;
-            cboRole.SelectedItem = user?.Role ?? "Cashier";
+            cboRole.SelectedValue = user?.Role ?? BookingRoles.Cashier;
             cboRole.Enabled = !isCurrentUser;
             chkActive.Checked = user?.IsActive ?? true;
             chkActive.Enabled = user is not null && !isCurrentUser;
@@ -158,7 +169,11 @@ namespace MiniSupermarket.WinForms
             }
         }
 
-        private sealed record UserRow(int Id, string Username, string Role, bool IsActive);
+        private sealed record RoleOption(string Code, string Name);
+        private sealed record UserRow(int Id, string Username, string Role, bool IsActive, string FullName)
+        {
+            public string RoleName => BookingUi.RoleName(Role);
+        }
         private sealed record UserError(string? Message, Dictionary<string, string[]>? Errors);
     }
 }

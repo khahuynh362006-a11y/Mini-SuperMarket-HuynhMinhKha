@@ -1,22 +1,67 @@
 using System.Net.Http.Json;
+using Badminton.Contracts;
 
 namespace MiniSupermarket.WinForms;
 
 internal static class BookingUi
 {
-    internal static readonly Color Navy = Color.FromArgb(20, 42, 63);
-    internal static readonly Color Surface = Color.FromArgb(244, 247, 250);
+    internal static readonly Color Navy = Color.FromArgb(26, 40, 43);
+    internal static readonly Color NavyLight = Color.FromArgb(46, 64, 66);
+    internal static readonly Color MenuText = Color.FromArgb(219, 233, 230);
+    internal static readonly Color Surface = Color.FromArgb(240, 245, 243);
+    internal static readonly Color Ink = Color.FromArgb(25, 42, 46);
+    internal static readonly Color Muted = Color.FromArgb(75, 94, 96);
+    internal static readonly Color Green = Color.FromArgb(19, 112, 78);
+    internal static readonly Color PaleGreen = Color.FromArgb(225, 243, 234);
+    internal static readonly Color Blue = Color.FromArgb(38, 82, 144);
+    internal static readonly Color Red = Color.FromArgb(157, 48, 61);
+    internal static readonly Color Border = Color.FromArgb(219, 229, 226);
 
     internal static Button Button(string text, bool primary = false)
     {
-        var button = new Button { Text = text, AutoSize = true, Height = 33, Padding = new Padding(8, 0, 8, 0) };
-        if (primary)
+        return Button(text, primary ? Green : PaleGreen, primary ? Color.White : Ink);
+    }
+
+    internal static Button Button(string text, Color background, Color foreground)
+    {
+        var button = new Button
         {
-            button.BackColor = Navy;
-            button.ForeColor = Color.White;
-            button.FlatStyle = FlatStyle.Flat;
-        }
+            Text = text, AutoSize = true, Height = 34, Padding = new Padding(8, 0, 8, 0),
+            FlatStyle = FlatStyle.Flat, BackColor = background, ForeColor = foreground,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
+        };
+        button.FlatAppearance.BorderSize = 0;
         return button;
+    }
+
+    internal static Label Heading(string text, float size, Color? color = null) =>
+        new() { Text = text, Font = new Font("Segoe UI", size, FontStyle.Bold), ForeColor = color ?? Ink };
+
+    internal static TableLayoutPanel Metrics(params (string Caption, Label Value, Color Accent)[] metrics)
+    {
+        var layout = new TableLayoutPanel { MinimumSize = new Size(0, 79), ColumnCount = metrics.Length, RowCount = 1 };
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        foreach (var metric in metrics)
+        {
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / metrics.Length));
+            var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0, 0, 8, 7) };
+            var stripe = new Panel { Dock = DockStyle.Top, Height = 3, BackColor = metric.Accent };
+            var caption = Heading(metric.Caption, 9, Muted);
+            caption.Dock = DockStyle.Top;
+            caption.Height = 26;
+            caption.Padding = new Padding(10, 6, 0, 0);
+            metric.Value.Dock = DockStyle.Fill;
+            metric.Value.Padding = new Padding(10, 0, 4, 0);
+            metric.Value.TextAlign = ContentAlignment.MiddleLeft;
+            metric.Value.AutoEllipsis = true;
+            card.Controls.Add(metric.Value);
+            card.Controls.Add(caption);
+            card.Controls.Add(stripe);
+            layout.Controls.Add(card);
+        }
+        layout.GetControlFromPosition(metrics.Length - 1, 0)!.Margin = new Padding(0, 0, 0, 7);
+        return layout;
     }
 
     internal static FlowLayoutPanel Flow(params Control[] controls)
@@ -54,7 +99,7 @@ internal static class BookingUi
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, BackgroundColor = Color.White,
             BorderStyle = BorderStyle.FixedSingle, RowTemplate = { Height = 29 }
         };
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Surface;
+        StyleGrid(grid);
         foreach (var column in columns)
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
@@ -62,6 +107,26 @@ internal static class BookingUi
                 SortMode = DataGridViewColumnSortMode.NotSortable
             });
         return grid;
+    }
+
+    internal static void StyleGrid(DataGridView grid)
+    {
+        grid.BackgroundColor = Color.White;
+        grid.BorderStyle = BorderStyle.None;
+        grid.GridColor = Border;
+        grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        grid.EnableHeadersVisualStyles = false;
+        grid.ColumnHeadersHeight = 35;
+        grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
+        {
+            BackColor = Navy, ForeColor = Color.White, Font = new Font("Segoe UI", 9, FontStyle.Bold),
+            SelectionBackColor = Navy, Padding = new Padding(4, 0, 0, 0)
+        };
+        grid.DefaultCellStyle.SelectionBackColor = PaleGreen;
+        grid.DefaultCellStyle.SelectionForeColor = Ink;
+        grid.DefaultCellStyle.ForeColor = Ink;
+        grid.AlternatingRowsDefaultCellStyle.BackColor = Surface;
     }
 
     internal static void Bind<T>(DataGridView grid, IReadOnlyList<T> rows)
@@ -104,6 +169,14 @@ internal static class BookingUi
                 scope.Enabled = true;
         }
     }
+
+    internal static string RoleName(string role) => role switch
+    {
+        BookingRoles.Admin => "Quản trị viên",
+        BookingRoles.Cashier => "Lễ tân",
+        BookingRoles.Operations => "Vận hành sân",
+        _ => role
+    };
 
     internal static string Slot(int hour) => $"{hour:00}:00 – {(hour + 1) % 24:00}:00";
     internal static string Money(decimal amount) => $"{amount:#,0.##} đ";

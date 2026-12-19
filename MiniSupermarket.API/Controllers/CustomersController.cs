@@ -8,7 +8,7 @@ using MiniSupermarket.API.Models;
 namespace MiniSupermarket.API.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = BookingRoles.FrontDesk)]
 [Route("api/[controller]")]
 public sealed class CustomersController(BadmintonDbContext db) : ControllerBase
 {
@@ -62,7 +62,7 @@ public sealed class CustomersController(BadmintonDbContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = BookingRoles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var item = await db.Customers.FindAsync([id], cancellationToken);

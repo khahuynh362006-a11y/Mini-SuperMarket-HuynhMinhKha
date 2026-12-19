@@ -2,6 +2,32 @@
 
 Ứng dụng WinForms dùng ASP.NET Core Web API, EF Core và SQL Server để quản lý lịch chơi, khách hàng, dịch vụ và thanh toán. Lễ tân có thể xem lịch theo ngày, đặt sân, đổi giờ, hủy lịch và tra cứu theo số điện thoại.
 
+## Buổi 4 · Giao diện và phân quyền
+
+`FormLogin` mở `FormMainShell` sau khi API xác thực thành công. Sidebar đổi theo vai trò, nút đang chọn được tô xanh và phần đầu hiển thị tài khoản đăng nhập. Lịch đặt sân, chi tiết dịch vụ và thanh toán, các danh mục, tài khoản và báo cáo đều mở trong cùng vùng làm việc. Đăng xuất xóa phiên và trở về màn hình đăng nhập.
+
+| Vai trò | Màn hình mặc định | Quyền trên giao diện |
+|---|---|---|
+| Admin | Lịch đặt sân | Đặt sân, đổi/hủy lịch, thu/hoàn tiền, quản lý sân, dịch vụ, khách hàng, tài khoản và báo cáo |
+| Lễ tân (`Cashier`) | Lịch đặt sân | Đặt sân, đổi/hủy lịch, thêm dịch vụ vào lịch, thu/hoàn tiền, xem/thêm/sửa khách hàng |
+| Vận hành sân (`Operations`) | Quản lý sân | Xem/thêm/sửa sân và dịch vụ, cập nhật đơn giá và trạng thái hoạt động |
+
+Chỉ Admin được xóa khách hàng, quản trị tài khoản và xem báo cáo. API áp dụng quyền tương ứng cho từng nghiệp vụ. Lễ tân được đọc danh sách sân và dịch vụ qua API để chọn trong lịch đặt.
+
+Tài khoản thử nghiệm hoạt động trong môi trường Development. Các tài khoản mẫu đều dùng mật khẩu `123456`.
+
+| Vai trò | Tài khoản Buổi 4 |
+|---|---|
+| Admin | `admin01`, `admin02`, `admin_backup`, `supervisor` |
+| Lễ tân | `cashier01` đến `cashier06` |
+| Vận hành sân | `court01` đến `court05` |
+
+Bản Buổi 4 tiếp tục nhận hai tài khoản thử từ bản trước là `admin` và `cashier`.
+
+### Báo cáo doanh thu
+
+Báo cáo đọc giao dịch từ SQL Server qua `GET /api/reports/revenue?from=2026-12-20&to=2026-12-20`. Khoản thu và hoàn được gom theo ngày ghi nhận tại Việt Nam. Thu ròng bằng tổng tiền thu trừ tổng tiền đã hoàn. Số lượt đặt theo sân tính theo ngày chơi và hiển thị riêng lịch còn hiệu lực, lịch đã hủy. Có thể lọc bảng giao dịch theo khách, sân, mã lịch hoặc loại giao dịch rồi xuất CSV. Tìm kiếm trong bảng áp dụng cho danh sách giao dịch và tệp xuất.
+
 ## Cơ sở dữ liệu và dữ liệu mẫu
 
 Migration `InitialBadminton` tạo CSDL `BadmintonBookingDb` và nạp đúng **20 bản ghi mỗi bảng**, tổng cộng **120 bản ghi** trên CSDL vừa tạo. Các lịch mẫu nằm vào ngày **20/12/2026**.
@@ -28,8 +54,8 @@ Mỗi lượt đặt chiếm một khung giờ. Chỉ mục duy nhất của SQL
    ```
 
 4. Chạy `MiniSupermarket.API` với profile `https`. Mở [Swagger](https://localhost:7174/swagger).
-5. Trong Solution Explorer, nhấp phải `MiniSupermarket.WinForms` rồi chọn **Debug → Start New Instance**. Trong Development, tài khoản demo `admin` và `cashier` dùng mật khẩu `123456`. Tài khoản được quản lý bởi hệ thống đăng nhập của bản thực hành.
-6. Chọn ngày **20/12/2026** để xem lịch mẫu. Các tab **Sân**, **Khách hàng** và **Dịch vụ** hiển thị danh mục. Chọn một lịch rồi bấm **Dịch vụ và thanh toán** để xem hai bảng phát sinh liên quan đến lịch đó.
+5. Trong Solution Explorer, nhấp phải `MiniSupermarket.WinForms` rồi chọn **Debug → Start New Instance**. Đăng nhập bằng `admin01`, `cashier01` hoặc `court01` để thử từng vai trò.
+6. Chọn ngày **20/12/2026** để xem lịch mẫu. Chọn một lịch rồi bấm **Dịch vụ và thanh toán** để xem thông tin thanh toán trong khung chính. Với Admin, mở **Báo cáo doanh thu** và chọn cùng ngày để xem giao dịch mẫu.
 
 ## Kiểm tra sáu bảng trong SSMS
 
@@ -46,7 +72,7 @@ UNION ALL SELECT 'BookingServices', COUNT(*) FROM dbo.BookingServices;
 
 ## Kiểm thử nghiệp vụ
 
-Trong Swagger, gọi `POST /api/auth/login` và dán `Bearer <token>` vào **Authorize**. Ví dụ tạo lịch cho ngày có dữ liệu mẫu:
+Đăng xuất rồi đăng nhập lần lượt bằng `admin01`, `cashier01` và `court01`. Sidebar cần hiển thị lần lượt 6, 2 và 2 mục. Trong Swagger, gọi `POST /api/auth/login` và dán `Bearer <token>` vào **Authorize**. Khi dùng token Lễ tân hoặc Vận hành sân, gọi báo cáo phải nhận `403 Forbidden`. Token Lễ tân vẫn đọc được danh mục sân và dịch vụ phục vụ đặt lịch. Ví dụ tạo lịch cho ngày có dữ liệu mẫu:
 
 ```json
 { "courtId": 1, "customerId": 1, "playDate": "2026-12-20", "startHour": 18, "notes": "Kiểm thử đặt sân" }

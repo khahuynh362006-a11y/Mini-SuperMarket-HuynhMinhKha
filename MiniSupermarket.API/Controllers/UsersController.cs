@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Badminton.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniSupermarket.API.Models;
@@ -8,7 +9,7 @@ namespace MiniSupermarket.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = BookingRoles.Admin)]
     public sealed class UsersController : ControllerBase
     {
         private readonly UserAccountStore _users;
@@ -48,7 +49,7 @@ namespace MiniSupermarket.API.Controllers
                 return Forbid();
             }
 
-            var result = _users.Update(id, adminId, request.Role, request.IsActive!.Value, request.Password);
+            var result = _users.Update(id, adminId, request);
             return result switch
             {
                 UserAccountStore.UpdateResult.NotFound => NotFound(new { message = "Không tìm thấy tài khoản." }),

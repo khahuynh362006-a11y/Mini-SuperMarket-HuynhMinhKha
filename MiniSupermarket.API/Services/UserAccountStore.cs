@@ -3,7 +3,7 @@ using MiniSupermarket.API.Models;
 
 namespace MiniSupermarket.API.Services
 {
-    // Dữ liệu tài khoản của bài thực hành được lưu In-Memory cùng hai phân hệ hiện có.
+    // Dữ liệu tài khoản mẫu được nạp lại khi API khởi động.
     public sealed class UserAccountStore
     {
         public const string AccountVersionClaim = "account_version";
@@ -19,6 +19,30 @@ namespace MiniSupermarket.API.Services
             {
                 AddAccount("admin", "123456", "Admin");
                 AddAccount("cashier", "123456", "Cashier");
+
+                (string Username, string FullName, string Role)[] demoAccounts =
+                [
+                    ("admin01", "Nguyễn Quản Trị", "Admin"),
+                    ("admin02", "Trần Giám Đốc", "Admin"),
+                    ("cashier01", "Lê Lễ Tân", "Cashier"),
+                    ("cashier02", "Phạm Bán Hàng", "Cashier"),
+                    ("cashier03", "Hoàng Thu Ngân", "Cashier"),
+                    ("cashier04", "Vũ Thị Quầy", "Cashier"),
+                    ("cashier05", "Đỗ Bán Lẻ", "Cashier"),
+                    ("court01", "Ngô Vận Hành", "Operations"),
+                    ("court02", "Bùi Điều Phối", "Operations"),
+                    ("court03", "Dương Quản Sân", "Operations"),
+                    ("court04", "Lý Kỹ Thuật", "Operations"),
+                    ("admin_backup", "Đặng Hỗ Trợ", "Admin"),
+                    ("cashier06", "Hồ Ca Chiều", "Cashier"),
+                    ("court05", "Trương Bảo Trì", "Operations"),
+                    ("supervisor", "Mai Giám Sát", "Admin")
+                ];
+
+                foreach (var account in demoAccounts)
+                {
+                    AddAccount(account.Username, "123456", account.Role, account.FullName);
+                }
             }
         }
 
@@ -76,11 +100,11 @@ namespace MiniSupermarket.API.Services
                     return null;
                 }
 
-                return AddAccount(request.Username, request.Password, request.Role).ToSummary();
+                return AddAccount(request.Username, request.Password, request.Role, request.FullName).ToSummary();
             }
         }
 
-        public UpdateResult Update(int id, int currentAdminId, string role, bool isActive, string? password)
+        public UpdateResult Update(int id, int currentAdminId, UpdateUserRequest request)
         {
             lock (_sync)
             {
@@ -95,20 +119,25 @@ namespace MiniSupermarket.API.Services
                 }
 
                 // Giữ lại ít nhất tài khoản Admin đang thực hiện thao tác để luôn quản trị được hệ thống.
-                if (id == currentAdminId && (!isActive || role != "Admin"))
+                bool isActive = request.IsActive!.Value;
+                if (id == currentAdminId && (!isActive || request.Role != "Admin"))
                 {
                     return UpdateResult.CannotChangeOwnAccess;
                 }
 
-                bool accessChanged = account.Role != role || account.IsActive != isActive;
-                if (password is not null)
+                bool accessChanged = account.Role != request.Role || account.IsActive != isActive;
+                if (request.Password is not null)
                 {
-                    account.PasswordHash = _hasher.HashPassword(account, password);
+                    account.PasswordHash = _hasher.HashPassword(account, request.Password);
                 }
-                account.Role = role;
+                if (request.FullName is not null)
+                {
+                    account.FullName = request.FullName.Trim();
+                }
+                account.Role = request.Role;
                 account.IsActive = isActive;
 
-                if (accessChanged || password is not null)
+                if (accessChanged || request.Password is not null)
                 {
                     account.Version = Guid.NewGuid().ToString("N");
                 }
@@ -122,9 +151,9 @@ namespace MiniSupermarket.API.Services
                 account.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
         }
 
-        private Account AddAccount(string username, string password, string role)
+        private Account AddAccount(string username, string password, string role, string? fullName = null)
         {
-            var account = new Account { Id = _nextId++, Username = username, Role = role };
+            var account = new Account { Id = _nextId++, Username = username, Role = role, FullName = fullName?.Trim() ?? string.Empty };
             account.PasswordHash = _hasher.HashPassword(account, password);
             _accounts.Add(account.Id, account);
             return account;
@@ -144,12 +173,13 @@ namespace MiniSupermarket.API.Services
         {
             public int Id { get; init; }
             public string Username { get; init; } = string.Empty;
+            public string FullName { get; set; } = string.Empty;
             public string Role { get; set; } = string.Empty;
             public bool IsActive { get; set; } = true;
             public string PasswordHash { get; set; } = string.Empty;
             public string Version { get; set; } = Guid.NewGuid().ToString("N");
 
-            public UserSummary ToSummary() => new(Id, Username, Role, IsActive);
+            public UserSummary ToSummary() => new(Id, Username, Role, IsActive, FullName);
         }
     }
 }
